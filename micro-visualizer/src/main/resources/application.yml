@@ -1,0 +1,22 @@
+server:
+  port: 8080
+spring:
+  application:
+    name: micro-visualizer
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://postgres:5432/microservices}
+    username: ${SPRING_DATASOURCE_USERNAME:microservices}
+    password: ${SPRING_DATASOURCE_PASSWORD:microservices}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true

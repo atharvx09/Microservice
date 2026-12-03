@@ -1,0 +1,5 @@
+CREATE TABLE IF NOT EXISTS saved_messages (
+    id BIGSERIAL PRIMARY KEY,
+    message VARCHAR(4000) NOT NULL,
+    collected_at TIMESTAMPTZ NOT NULL
+);

@@ -1,0 +1,19 @@
+server:
+  port: 8080
+spring:
+  application:
+    name: micro-recipient
+  rabbitmq:
+    host: ${RABBITMQ_HOST:rabbitmq}
+app:
+  recipient:
+    poll-interval-ms: ${RECIPIENT_POLL_INTERVAL_MS:5000}
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true

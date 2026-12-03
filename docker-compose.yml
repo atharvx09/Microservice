@@ -1,0 +1,135 @@
+services:
+  rabbitmq:
+    image: rabbitmq:3-management
+    hostname: rabbitmq
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks: [sender, recipient]
+
+  micro-sender:
+    build:
+      context: .
+      dockerfile: micro-sender/Dockerfile
+    image: micro-sender:1.0
+    ports:
+      - "8081:8080"
+    environment:
+      RABBITMQ_HOST: rabbitmq
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    networks: [sender]
+
+  micro-recipient:
+    build:
+      context: .
+      dockerfile: micro-recipient/Dockerfile
+    image: micro-recipient:1.0
+    ports:
+      - "8082:8080"
+    environment:
+      RABBITMQ_HOST: rabbitmq
+      RECIPIENT_POLL_INTERVAL_MS: 5000
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    networks: [recipient]
+
+  postgres:
+    image: postgres:latest
+    environment:
+      POSTGRES_DB: microservices
+      POSTGRES_USER: microservices
+      POSTGRES_PASSWORD: microservices
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql
+      - ./database/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U microservices -d microservices"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks: [data]
+
+  micro-collector:
+    build:
+      context: .
+      dockerfile: micro-collector/Dockerfile
+    image: micro-collector:1.0
+    ports:
+      - "8083:8080"
+    environment:
+      RECIPIENT_URL: http://micro-recipient:8080
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/microservices
+      SPRING_DATASOURCE_USERNAME: microservices
+      SPRING_DATASOURCE_PASSWORD: microservices
+      COLLECTOR_POLL_INTERVAL_MS: 25000
+    depends_on:
+      micro-recipient:
+        condition: service_started
+      postgres:
+        condition: service_healthy
+    networks: [recipient, data]
+
+  micro-visualizer:
+    build:
+      context: .
+      dockerfile: micro-visualizer/Dockerfile
+    image: micro-visualizer:1.0
+    ports:
+      - "8084:8080"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/microservices
+      SPRING_DATASOURCE_USERNAME: microservices
+      SPRING_DATASOURCE_PASSWORD: microservices
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks: [data, observability]
+
+  prometheus:
+    image: prom/prometheus:latest
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    depends_on:
+      - micro-sender
+      - micro-recipient
+      - micro-collector
+      - micro-visualizer
+    networks: [sender, recipient, data, observability]
+
+  grafana:
+    image: grafana/grafana:latest
+    ports:
+      - "3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./observability/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./observability/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    depends_on:
+      - prometheus
+    networks: [observability]
+
+volumes:
+  postgres-data:
+  grafana-data:
+
+networks:
+  sender:
+  recipient:
+  data:
+  observability:

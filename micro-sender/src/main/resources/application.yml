@@ -1,0 +1,16 @@
+server:
+  port: 8080
+spring:
+  application:
+    name: micro-sender
+  rabbitmq:
+    host: ${RABBITMQ_HOST:rabbitmq}
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true

@@ -1,0 +1,27 @@
+server:
+  port: 8080
+spring:
+  application:
+    name: micro-collector
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://postgres:5432/microservices}
+    username: ${SPRING_DATASOURCE_USERNAME:microservices}
+    password: ${SPRING_DATASOURCE_PASSWORD:microservices}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+app:
+  recipient:
+    url: ${RECIPIENT_URL:http://micro-recipient:8080}
+  collector:
+    poll-interval-ms: ${COLLECTOR_POLL_INTERVAL_MS:25000}
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
